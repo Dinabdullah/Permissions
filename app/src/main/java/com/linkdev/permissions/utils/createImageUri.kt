@@ -1,4 +1,4 @@
-package com.linkdev.permissions.ui.profilepicture.utils
+package com.linkdev.permissions.utils
 
 import android.content.Context
 import android.net.Uri
@@ -9,9 +9,8 @@ import java.util.Date
 import java.util.Locale
 import java.util.Objects
 
-
 //location where the image will be saved "Provider"
- fun createImageUri(context: Context): Uri {
+fun createImageUri(context: Context): Uri {
     val name = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
     val imageFile = File(context.filesDir, "$name.jpg")
     return FileProvider.getUriForFile(

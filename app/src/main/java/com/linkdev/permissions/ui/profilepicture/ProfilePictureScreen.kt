@@ -2,7 +2,6 @@ package com.linkdev.permissions.ui.profilepicture
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.graphics.ImageDecoder
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -18,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,7 +33,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import com.linkdev.permissions.R
-import com.linkdev.permissions.ui.profilepicture.utils.createImageUri
+import com.linkdev.permissions.utils.createImageUri
 
 @Composable
 fun ProfilePictureScreen(
@@ -45,34 +45,34 @@ fun ProfilePictureScreen(
     var imageUri by remember { mutableStateOf<Uri?>(null) }
     //  var bitmap by remember { mutableStateOf<Bitmap?>(null) }
 
+
     //camera is in another activity
+    //send logic to view model (send event from result)
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture(),
         onResult = { success ->
             if (success) {
-                //photo send as uri
                 imageUri?.let { uri ->
-                    //image decoder to convert uri to bitmap
-                    val source = ImageDecoder.createSource(context.contentResolver, uri)
-                    val bitmap = ImageDecoder.decodeBitmap(source)
-                    onEvent(Events.OnClick(bitmap))
+                    onEvent(Events.OnChooseImg(uri))
                 }
             }
         }
+
     )
+
+    LaunchedEffect(state) {
+        if (state is States.ReadyToCapture) {
+            imageUri = createImageUri(context)
+            imageUri?.let {
+                cameraLauncher.launch(it)
+            }
+        }
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
         onResult = { isGranted ->
-            if (isGranted) {
-                imageUri = createImageUri(context)
-                imageUri?.let {
-                    cameraLauncher.launch(it)
-                }
-            } else {
-                //display distributive message to user
-                onEvent(Events.OnPermissionResult(false))
-            }
+            onEvent(Events.OnPermissionResult(isGranted))
         }
     )
 
@@ -107,6 +107,8 @@ fun ProfilePictureScreen(
                     .clip(CircleShape),
                 contentScale = ContentScale.Crop
             )
+
+            States.ReadyToCapture -> {}
         }
 
         Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.dp_20)))
